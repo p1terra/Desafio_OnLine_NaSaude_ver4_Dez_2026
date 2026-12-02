@@ -345,7 +345,9 @@
 	                            <h3 class="font-bold text-red-800 mb-4 flex items-center">
 	                                <span class="mr-2">🚫</span> 3.2 Alimentação Limpa (No Junk Food)
 	                            </h3>
-	                            <p class="text-sm mb-4 font-semibold text-red-700">A meta é evitar totalmente os itens abaixo. Cada item não consumido gera 4 pontos. <strong>Bônus:</strong> marcar todos os 4 itens no mesmo dia garante +4 pontos extras (total de 20 pts). Alguns itens podem não estar citados, mas seguem exemplos para se basear.</p>
+	                            <p class="text-sm mb-4 font-semibold text-red-700">A meta é evitar totalmente os itens abaixo. Cada item não consumido gera 4 pontos. <br>
+								Alguns itens podem não estar citados, mas seguem exemplos para se basear. <br>
+								<strong>Bônus:</strong> marcar todos os 4 itens no mesmo dia garante +4 pontos extras (totalizando 20 pts). </p>
 	                            
 	                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-medium uppercase tracking-wider text-center">
 	                                <span class="text-green-600 font-bold">DOCE - </span> Chocolates, balas, bolos, açaí, sorvetes e sobremesas em geral (inclusive zero).<br>
@@ -359,7 +361,8 @@
 	                            <h3 class="font-bold text-green-800 mb-4 flex items-center">
 	                                <span class="mr-2">🧘</span> 3.4 Atividade de Bem-estar (Extras)
 	                            </h3>
-	                            <span class="text-red-700 font-bold">PONTUAÇÃO EXTRA!</span> A meta é ganhar pontos extras com atividades de bem-estar. Se não der naquele dia, tenta no outro sem problema. <strong>Bônus:</strong> marcar todos os subitens no mesmo dia garante <strong>+5 pontos extras</strong>.<br>
+	                            <span class="text-red-700 font-bold">PONTUAÇÃO EXTRA!</span> A meta é ganhar pontos extras com atividades de bem-estar. Se não der naquele dia, tenta no outro sem problema. <br>
+								<strong>Bônus:</strong> marcar todos os subitens no mesmo dia garante <strong>+5 pontos extras</strong>.<br>
 	                            
 	                            <p class="text-sm mb-4 italic mt-2">Mínimo de 15 minutos para pontuar.</p>
 	                            
@@ -621,8 +624,8 @@
 	        </div>
 
 	        <div id="end-of-year-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 p-4 z-50 overflow-y-auto flex items-center justify-center">
-	            <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg">
-	                <div class="p-6">
+	            <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+	                <div class="p-6 overflow-y-auto">
 	                    <h2 class="text-2xl font-bold text-center text-emerald-600 mb-2">🏆 Pontuação - Final do Ano</h2>
 	                    <p class="text-center text-gray-500 mb-4 text-sm">Soma total no período de 23/11/2026 a 20/12/2026</p>
 	                    <div id="end-of-year-list" class="space-y-3"></div>
@@ -682,6 +685,14 @@
 	
 	        const challengeStartDate = new Date('2026-11-23T00:00:00');
 	        const challengeEndDate = new Date('2026-12-20T23:59:59');
+
+	        // 4 semanas fechadas (Segunda a Domingo) do período 23/11 a 20/12
+	        const END_OF_YEAR_WEEKS = [
+	            { label: 'Semana 1', mondayKey: '2026-11-23' }, // 23/11 a 29/11
+	            { label: 'Semana 2', mondayKey: '2026-11-30' }, // 30/11 a 06/12
+	            { label: 'Semana 3', mondayKey: '2026-12-07' }, // 07/12 a 13/12
+	            { label: 'Semana 4', mondayKey: '2026-12-14' }  // 14/12 a 20/12
+	        ];
 	
 	        const SELFCARE_ACTIVITIES = ['Meditação ou Mindfulness', 'Alongamento ou Mobilidade', 'Contato com a Natureza', 'Leitura por Prazer', 'Autocuidado'];
 			const MOTIVATIONAL_QUOTES = [
@@ -773,6 +784,16 @@
 	            const m = String(date.getMonth() + 1).padStart(2, '0');
 	            const d = String(date.getDate()).padStart(2, '0');
 	            return `${y}-${m}-${d}`;
+	        };
+
+	        // Encontra a Segunda-feira (YYYY-MM-DD) da semana (Segunda a Domingo)
+	        const getMondayKeyFromDateString = (dateString) => {
+	            const d = parseDateKeySafe(dateString);
+	            const day = d.getDay();
+	            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+	            const monday = new Date(d.getTime());
+	            monday.setDate(diff);
+	            return formatLocalDateKey(monday);
 	        };
 	
 	        // --- META AERÓBICA ---
@@ -1032,18 +1053,10 @@
 	        checkinForm?.addEventListener('change', updateBonusBadges);
 	
 	        // --- CORE LOGIC (PARIDADE EXATA COM O EXCEL) ---
+	        // Diários ficam no dia exato; Semanais (Seg a Dom) são divididos por 7 e cada dia vai para seu mês respectivo
 	        const calculateMonthlyScore = (participantName, targetMonthIndex, targetYear) => {
 	            const participantData = state.allData[participantName] || { dailyLogs: {} };
 	            let monthlyTotal = 0;
-	
-	            const getMondayKey = (dateString) => {
-	                const d = parseDateKeySafe(dateString);
-	                const day = d.getDay();
-	                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-	                const monday = new Date(d.getTime());
-	                monday.setDate(diff);
-	                return formatLocalDateKey(monday);
-	            };
 	
 	            const dailyPointsByDate = {};
 	            const weeklyStatsByMonday = {};
@@ -1060,7 +1073,7 @@
 	                
 	                dailyPointsByDate[dateKey] = dailyPts;
 	
-	                const mondayKey = getMondayKey(dateKey);
+	                const mondayKey = getMondayKeyFromDateString(dateKey);
 	                if (!weeklyStatsByMonday[mondayKey]) {
 	                    weeklyStatsByMonday[mondayKey] = { aerobicMins: 0, strengthSessions: 0 };
 	                }
@@ -1101,79 +1114,56 @@
 	            return monthlyTotal;
 	        };
 
-	        // --- PONTUAÇÃO TOTAL DE UM PERÍODO ESPECÍFICO (23/11 a 20/12) ---
-	        const calculatePeriodScore = (participantName, startDate, endDate) => {
+	        // --- PONTUAÇÃO TOTAL DO FINAL DO ANO (23/11 a 20/12) COM DETALHAMENTO POR SEMANA ---
+	        const calculateEndOfYearScore = (participantName) => {
 	            const participantData = state.allData[participantName] || { dailyLogs: {} };
-	            let dailyTotal = 0;
-	            let weeklyTotal = 0;
-
-	            const getMondayKey = (dateString) => {
-	                const d = parseDateKeySafe(dateString);
-	                const day = d.getDay();
-	                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-	                const monday = new Date(d.getTime());
-	                monday.setDate(diff);
-	                return formatLocalDateKey(monday);
-	            };
-
-	            const dailyPointsByDate = {};
+	            const dailyByMonday = {};
 	            const weeklyStatsByMonday = {};
 
 	            for (const dateKey in participantData.dailyLogs) {
+	                const d = parseDateKeySafe(dateKey);
 	                const inputs = participantData.dailyLogs[dateKey].inputs;
+	                const mondayKey = getMondayKeyFromDateString(dateKey);
 
-	                const dailyPts =
-	                    getFruitScore(inputs.fruitPortions) +
-	                    (inputs.hydration ? 15 : 0) +
-	                    getCleanEatingScore(inputs.cleanEating) +
-	                    (inputs.sleep ? 10 : 0) +
-	                    getSelfCareScore(inputs.selfCareActivities);
+	                // Pontos diários dentro do período (23/11 a 20/12)
+	                if (d >= challengeStartDate && d <= challengeEndDate) {
+	                    const dailyPts =
+	                        getFruitScore(inputs.fruitPortions) +
+	                        (inputs.hydration ? 15 : 0) +
+	                        getCleanEatingScore(inputs.cleanEating) +
+	                        (inputs.sleep ? 10 : 0) +
+	                        getSelfCareScore(inputs.selfCareActivities);
 
-	                dailyPointsByDate[dateKey] = dailyPts;
+	                    dailyByMonday[mondayKey] = (dailyByMonday[mondayKey] || 0) + dailyPts;
+	                }
 
-	                const mondayKey = getMondayKey(dateKey);
+	                // Agregação semanal (Segunda a Domingo)
 	                if (!weeklyStatsByMonday[mondayKey]) {
 	                    weeklyStatsByMonday[mondayKey] = { aerobicMins: 0, strengthSessions: 0 };
 	                }
-
 	                weeklyStatsByMonday[mondayKey].aerobicMins += (inputs.aerobicMinutes || 0);
-
 	                const strengthVal = inputs.strengthSessions !== undefined
 	                    ? Number(inputs.strengthSessions)
 	                    : (inputs.strengthSessionBoolean ? 1 : 0);
-
 	                weeklyStatsByMonday[mondayKey].strengthSessions += strengthVal;
 	            }
 
-	            for (const dateKey in dailyPointsByDate) {
-	                const d = parseDateKeySafe(dateKey);
-	                if (d >= startDate && d <= endDate) {
-	                    dailyTotal += dailyPointsByDate[dateKey];
-	                }
-	            }
+	            const weeks = END_OF_YEAR_WEEKS.map(({ label, mondayKey }) => {
+	                const weekDailyPts = dailyByMonday[mondayKey] || 0;
+	                const stats = weeklyStatsByMonday[mondayKey] || { aerobicMins: 0, strengthSessions: 0 };
+	                const weekExercisePts = getAerobicScore(stats.aerobicMins) + getStrengthScore(stats.strengthSessions);
+	                return {
+	                    label,
+	                    total: weekDailyPts + weekExercisePts
+	                };
+	            });
 
-	            for (const mondayKey in weeklyStatsByMonday) {
-	                const stats = weeklyStatsByMonday[mondayKey];
-	                const totalWeeklyScore = getAerobicScore(stats.aerobicMins) + getStrengthScore(stats.strengthSessions);
-	                const dailyFraction = totalWeeklyScore / 7;
-
-	                const mondayDate = parseDateKeySafe(mondayKey);
-
-	                for (let i = 0; i < 7; i++) {
-	                    const currentDay = new Date(mondayDate.getTime());
-	                    currentDay.setDate(mondayDate.getDate() + i);
-
-	                    if (currentDay >= startDate && currentDay <= endDate) {
-	                        weeklyTotal += dailyFraction;
-	                    }
-	                }
-	            }
+	            const grandTotal = weeks.reduce((sum, w) => sum + w.total, 0);
 
 	            return {
 	                name: participantName,
-	                daily: dailyTotal,
-	                weekly: weeklyTotal,
-	                total: dailyTotal + weeklyTotal
+	                weeks,
+	                total: grandTotal
 	            };
 	        };
 	
@@ -1215,7 +1205,7 @@
 	        const updateEndOfYearUI = () => {
 	            const listEl = document.getElementById('end-of-year-list');
 	            const scores = participants
-	                .map(p => calculatePeriodScore(p, challengeStartDate, challengeEndDate))
+	                .map(calculateEndOfYearScore)
 	                .sort((a, b) => b.total - a.total);
 
 	            if (scores.every(s => s.total === 0)) {
@@ -1228,16 +1218,22 @@
 	            listEl.innerHTML = scores.map((score, index) => {
 	                const medal = ['🥇', '🥈', '🥉'][index] || `${index + 1}.`;
 	                const highlightClass = index === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200';
+	                const weeksHtml = score.weeks
+	                    .map(w => `<li>- ${w.label}: <span class="font-semibold text-gray-700">${fmt(w.total)} pts.</span></li>`)
+	                    .join('');
+
 	                return `
-	                    <div class="flex items-center justify-between p-3 rounded-lg border ${highlightClass}">
-	                        <div class="flex items-center">
-	                            <span class="text-xl w-8">${medal}</span>
+	                    <div class="flex items-start justify-between p-3 rounded-lg border ${highlightClass}">
+	                        <div class="flex items-start">
+	                            <span class="text-xl w-8 leading-tight">${medal}</span>
 	                            <div>
 	                                <div class="font-bold text-gray-800">${score.name}</div>
-	                                <div class="text-xs text-gray-500">Diários: ${fmt(score.daily)} | Semanais: ${fmt(score.weekly)}</div>
+	                                <ul class="text-xs text-gray-600 mt-1 space-y-0.5">
+	                                    ${weeksHtml}
+	                                </ul>
 	                            </div>
 	                        </div>
-	                        <div class="text-right">
+	                        <div class="text-right shrink-0 ml-2">
 	                            <span class="font-bold text-emerald-700 text-lg">${fmt(score.total)} pts</span>
 	                        </div>
 	                    </div>
@@ -1334,15 +1330,6 @@
             const dailyPointsByDate = {};
             const weeklyStatsByMonday = {};
 
-            const getMondayKey = (dateString) => {
-                const d = parseDateKeySafe(dateString);
-                const day = d.getDay();
-                const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-                const monday = new Date(d.getTime());
-                monday.setDate(diff);
-                return formatLocalDateKey(monday);
-            };
-
             for (const dateKey in participantData.dailyLogs) {
                 const inputs = participantData.dailyLogs[dateKey].inputs;
                 const dailyPts = 
@@ -1353,7 +1340,7 @@
                     getSelfCareScore(inputs.selfCareActivities);
                 dailyPointsByDate[dateKey] = dailyPts;
 
-                const mondayKey = getMondayKey(dateKey);
+                const mondayKey = getMondayKeyFromDateString(dateKey);
                 if (!weeklyStatsByMonday[mondayKey]) weeklyStatsByMonday[mondayKey] = { aerobicMins: 0, strengthSessions: 0 };
                 weeklyStatsByMonday[mondayKey].aerobicMins += (inputs.aerobicMinutes || 0);
                 const strengthVal = inputs.strengthSessions !== undefined ? Number(inputs.strengthSessions) : (inputs.strengthSessionBoolean ? 1 : 0);
